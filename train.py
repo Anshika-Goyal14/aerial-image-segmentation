@@ -5,6 +5,7 @@ import torchvision.transforms.functional as TF
 import os
 import json
 import numpy as np
+import time
 
 from torch.utils.data import DataLoader
 from dataset import LandCoverDataset, make_splits
@@ -14,7 +15,7 @@ from utils import compute_iou, DiceLoss
 CLASS_NAMES = ["background", "building", "woodland", "water", "road"]
 
 BATCH_SIZE = 4
-EPOCHS = 300
+EPOCHS = 10
 LR = 3e-4
 SUBSET = None
 
@@ -24,6 +25,7 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 def train_one_epoch(model, loader, optimizer, ce_loss, dice_loss):
     model.train()
     running_loss =0.0
+    t0 = time.time()
     for i, (images, masks) in enumerate (loader) :
         images = images.to(device) #(B, 3, 256, 256)
         masks = masks.to(device) #(B, 256, 256)
@@ -37,7 +39,8 @@ def train_one_epoch(model, loader, optimizer, ce_loss, dice_loss):
         running_loss += loss.item()
 
         if i % 200 == 0:
-            print(f"  step {i}/{len(loader)}  loss {loss.item():.4f}")
+            
+            print(f"  step {i}/{len(loader)}  loss {loss.item():.4f}  t={time.time()-t0:.0f}s")
     return running_loss/ len(loader)
 
 
@@ -68,7 +71,11 @@ def main ():
     if SUBSET:
         train_patches = train_patches[:SUBSET]
         val_patches = val_patches[:max(SUBSET // 4, 8)]
-
+        
+    #val_patches = val_patches[:100]
+    random.Random(0).shuffle(val_patches)
+    val_patches = val_patches[:200]
+    
     train_ds = LandCoverDataset(train_patches, "landcover_ai/output", train=True)
     val_ds = LandCoverDataset(val_patches, "landcover_ai/output", train=False)
 
