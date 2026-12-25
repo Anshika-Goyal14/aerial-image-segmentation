@@ -4,3 +4,9 @@ outputs/
 __pycache__/
 *.pth
 archive*
+
+*.zip
+landcover_small/
+pack/
+train_log*.txt
+nohup.out
